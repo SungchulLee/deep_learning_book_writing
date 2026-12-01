@@ -685,8 +685,8 @@ def fig_attention_flow():
     """
     from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
 
-    fig, ax = plt.subplots(figsize=(9.6, 11.2))
-    ax.set_xlim(0, 12); ax.set_ylim(-0.5, 14.2); ax.axis("off")
+    fig, ax = plt.subplots(figsize=(9.6, 12.9))
+    ax.set_xlim(0, 12); ax.set_ylim(-2.2, 14.2); ax.axis("off")
     GREY, BLUE, AMBER, GREEN = "#e5e7eb", "#dbeafe", "#fef3c7", "#dcfce7"
 
     def box(x, y, w, h, text, shape, color):
@@ -739,29 +739,37 @@ def fig_attention_flow():
     box(5.0, 5.8, 5.0, H, "attention weights = softmax of each row", "n x n",
         GREEN)
     arrow(5.0, 6.89, 5.0, 6.21, "padding columns masked")
-    # 섞기
-    box(6.6, 4.3, 5.4, H, "weights x V  (weighted average of values)",
+    # 섞기 - 어텐션의 출력 A
+    box(6.6, 4.3, 5.6, H, "A = weights x V  (weighted average of values)",
         "n x 64", BLUE)
     arrow(5.4, 5.39, 6.2, 4.71)
     arrow(9.7, 8.49, 8.0, 4.71, "V", dx=0.2)
-    # 잔차 + 정규화
-    box(6.6, 2.9, 5.4, H, "add X back (residual), then LayerNorm", "n x 64",
-        BLUE)
-    arrow(6.6, 3.89, 6.6, 3.31)
-    # 잔차 연결: X 가 어텐션을 건너뛰어 곧장 내려온다
-    ax.plot([8.6, 11.75, 11.75], [10.5, 10.5, 2.9], color="0.3", lw=1.0,
+    # 잔차 연결
+    box(6.6, 3.1, 5.6, H, "X + A  (residual connection: add the input back)",
+        "n x 64", BLUE)
+    arrow(6.6, 3.89, 6.6, 3.51)
+    # X 가 어텐션을 건너뛰어 곧장 내려온다
+    ax.plot([8.6, 11.75, 11.75], [10.5, 10.5, 3.1], color="0.3", lw=1.0,
             ls=(0, (4, 3)))
-    arrow(11.75, 2.9, 9.3, 2.9)
-    ax.text(11.6, 6.6, "X skips the attention", ha="right", va="center",
+    arrow(11.75, 3.1, 9.4, 3.1)
+    ax.text(11.6, 6.8, "X skips the attention", ha="right", va="center",
             fontsize=8.5, color="0.25", rotation=90)
+    # 레이어 정규화
+    box(6.6, 1.9, 5.6, H, "LayerNorm(X + A)  (each row on its own)",
+        "n x 64", BLUE)
+    arrow(6.6, 2.69, 6.6, 2.31)
+    # 패딩 줄 가리기
+    box(6.6, 0.7, 5.6, H, "multiply the padding rows by 0  (mask m)",
+        "n x 64", GREY)
+    arrow(6.6, 1.49, 6.6, 1.11, "padding rows are not zero yet")
     # 평균
-    box(6.6, 1.5, 5.4, H, "average the rows into one vector", "64", GREY)
-    arrow(6.6, 2.49, 6.6, 1.91, "use only the rows of real words\n(padding rows are not counted)")
+    box(6.6, -0.5, 5.6, H, "average the rows of real words", "64", GREY)
+    arrow(6.6, 0.29, 6.6, -0.09, "sum, then divide by the number of real words")
     # 출력
-    box(6.6, 0.3, 5.4, 0.6, "Linear 64 -> 2 :  scores (negative, positive)",
+    box(6.6, -1.65, 5.6, 0.6, "Linear 64 -> 2 :  scores (negative, positive)",
         None, GREY)
-    arrow(6.6, 1.09, 6.6, 0.6)
-    ax.text(0.2, 0.55, "drawn with one head.\nthe code uses 4 heads of 16 dims\n"
+    arrow(6.6, -0.91, 6.6, -1.35)
+    ax.text(0.2, -1.4, "drawn with one head.\nthe code uses 4 heads of 16 dims\n"
             "and one more 64 x 64 output projection.", ha="left", va="center",
             fontsize=8, color="0.35")
 
