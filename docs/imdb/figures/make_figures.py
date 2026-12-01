@@ -335,7 +335,7 @@ def fig_path_length():
     ]
     NW = 5
     for ax, (title, dist, spread, c, kind) in zip(axes, panels):
-        ax.set_xlim(0, 10); ax.set_ylim(0, 10); ax.axis("off")
+        ax.set_xlim(0, 10); ax.set_ylim(-0.6, 10); ax.axis("off")
         ax.set_title(title, fontsize=12)
         xs = [1.0 + i * 1.8 for i in range(NW)]
         for i, x in enumerate(xs):                       # 단어 상자
@@ -357,13 +357,19 @@ def fig_path_length():
                              mutation_scale=11,
                              connectionstyle="arc3,rad=0.05"))
             if kind == "weighted":
+                # 글자는 화살표가 지나지 않는 자리에 둔다 - 웨이트는 단어 상자
+                # 바로 아래, 설명은 출력 상자 위
                 for x, w in zip(xs, [".05", ".41", ".09", ".38", ".07"]):
-                    ax.text(x + 0.18, 3.1, w, fontsize=9, color=c)
-                ax.text(ox, 4.9, "a weighted average -\nstill one hop",
-                        ha="center", fontsize=10, color=c)
+                    ax.text(x, 0.95, w, fontsize=9, color=c, ha="center",
+                            va="center")
+                ax.text(ox, 9.35, "a weighted average - still one hop",
+                        ha="center", va="center", fontsize=10, color=c)
             else:
-                ax.text(ox, 4.9, "a plain average", ha="center", fontsize=10,
-                        color=c)
+                for x in xs:
+                    ax.text(x, 0.95, "1/5", fontsize=9, color=c, ha="center",
+                            va="center")
+                ax.text(ox, 9.35, "a plain average - one hop", ha="center",
+                        va="center", fontsize=10, color=c)
         else:                                            # LSTM 사슬
             for i, x in enumerate(xs):
                 ax.add_patch(Rectangle((x - 0.52, 4.0), 1.04, 0.9,
@@ -383,14 +389,14 @@ def fig_path_length():
             ax.add_patch(FancyArrowPatch((xs[-1] + 0.55, 4.9), (ox, 7.5),
                          arrowstyle="-|>", color=c, lw=1.6,
                          mutation_scale=12))
-            ax.annotate("", (xs[0], 5.9), (xs[-1] + 0.5, 5.9),
+            ax.annotate("", (xs[0], 5.35), (xs[-2] + 0.9, 5.35),
                         arrowprops=dict(arrowstyle="<-", color=c, lw=1.2,
                                         ls=":"))
-            ax.text(ox, 6.25, "w1 must pass through every state",
-                    ha="center", fontsize=9.5, color=c)
+            ax.text(ox, 9.35, "w1 must pass through every state",
+                    ha="center", va="center", fontsize=10, color=c)
 
-        ax.text(ox, 0.15, f"{dist}        {spread}", ha="center",
-                fontsize=11, color=c)
+        ax.text(ox, -0.1, f"{dist}        {spread}", ha="center",
+                va="center", fontsize=11, color=c)
     fig.suptitle("what separates the three steps is how far a word is "
                  "from the output", fontsize=12.5)
     fig.subplots_adjust(left=0.01, right=0.99, top=0.82, bottom=0.03,
