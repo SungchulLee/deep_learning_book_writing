@@ -617,7 +617,7 @@ def to_ids(docs):
 
 Xtr = torch.from_numpy(to_ids(train_docs)); ytr = torch.from_numpy(train_y).long()
 Xte = torch.from_numpy(to_ids(test_docs));  yte = torch.from_numpy(test_y).long()
-print(f"자료 트레인 {len(train_docs):,}편  시험 {len(test_docs):,}편", flush=True)
+print(f"데이터 트레인 {len(train_docs):,}편  시험 {len(test_docs):,}편", flush=True)
 
 
 # === 5단계: 모든 단어가 서로를 곧장 본다 ====================================
@@ -678,7 +678,7 @@ print(f"\n5단계 셀프 어텐션  평균 {sum(accs) / len(accs):.2f}%  "
 **출력:**
 
 ```
-자료 트레인 25,000편  시험 25,000편
+데이터 트레인 25,000편  시험 25,000편
   시드 0  86.19%
   시드 1  86.30%
   시드 2  85.97%
