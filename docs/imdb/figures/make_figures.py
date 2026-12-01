@@ -670,6 +670,93 @@ def fig_lead_protocol_flip():
     plt.close(fig); print("wrote lead_protocol_flip.svg")
 
 
+def fig_attention_flow():
+    """7.5 1절 - 셀프 어텐션 분류기의 입력에서 출력까지.
+
+    본문이 식과 표로 적은 것을 한 장에 흐름으로 그린다. 상자마다 오른쪽 아래에
+    형태를 적는다. 수는 모두 이 쪽 코드의 상수다 - 어휘 20000, 길이 400,
+    차원 64. 헤드는 하나로 그렸고 그림 안에 그렇게 적었다 (코드는 넷이다).
+    """
+    from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
+
+    fig, ax = plt.subplots(figsize=(9.6, 11.2))
+    ax.set_xlim(0, 12); ax.set_ylim(-0.5, 14.2); ax.axis("off")
+    GREY, BLUE, AMBER, GREEN = "#e5e7eb", "#dbeafe", "#fef3c7", "#dcfce7"
+
+    def box(x, y, w, h, text, shape, color):
+        ax.add_patch(FancyBboxPatch((x - w / 2, y - h / 2), w, h,
+                                    boxstyle="round,pad=0.02,rounding_size=0.12",
+                                    facecolor=color, edgecolor="0.35", lw=1.0))
+        ax.text(x, y + (0.13 if shape else 0), text, ha="center", va="center",
+                fontsize=10)
+        if shape:
+            ax.text(x, y - 0.27, shape, ha="center", va="center",
+                    fontsize=8.5, color="0.3", family="monospace")
+
+    def arrow(x0, y0, x1, y1, label=None, dx=0.12, ha="left"):
+        ax.add_patch(FancyArrowPatch((x0, y0), (x1, y1), arrowstyle="-|>",
+                                     mutation_scale=11, lw=1.0, color="0.3"))
+        if label:
+            ax.text((x0 + x1) / 2 + dx, (y0 + y1) / 2, label, ha=ha,
+                    va="center", fontsize=8.5, color="0.25")
+
+    H = 0.82
+    # 입력
+    box(6, 13.3, 6.4, H, "one review = word ids  (padded or cut to n = 400)",
+        "n", GREY)
+    # 두 표
+    box(3.4, 11.9, 4.6, H, "word embedding table  (trained)", "20000 x 64",
+        AMBER)
+    box(8.9, 11.9, 4.6, H, "position embedding table  (trained)", "400 x 64",
+        AMBER)
+    arrow(4.6, 12.89, 3.6, 12.31, "look up each word", dx=-0.15, ha="right")
+    arrow(7.4, 12.89, 8.7, 12.31, "one row per position")
+    # X
+    box(6, 10.5, 5.2, H, "X = word embedding + position embedding",
+        "n x 64", BLUE)
+    arrow(3.4, 11.49, 5.2, 10.91); arrow(8.9, 11.49, 6.8, 10.91)
+    # Q K V
+    box(2.3, 8.9, 3.0, H, "Q = X W_Q   (query)", "n x 64", BLUE)
+    box(6.0, 8.9, 3.0, H, "K = X W_K   (key)", "n x 64", BLUE)
+    box(9.7, 8.9, 3.0, H, "V = X W_V   (value)", "n x 64", BLUE)
+    arrow(4.6, 10.09, 2.6, 9.31); arrow(6, 10.09, 6, 9.31)
+    arrow(7.4, 10.09, 9.4, 9.31)
+    ax.text(6, 9.68, "W_Q, W_K, W_V : 64 x 64 each, trained",
+            ha="center", va="center", fontsize=8.5, color="0.25",
+            bbox=dict(facecolor="white", edgecolor="none", pad=1.5))
+    # 점수
+    box(5.0, 7.3, 5.0, H, "scores = Q K^T / sqrt(d_k)", "n x n", GREEN)
+    arrow(2.3, 8.49, 4.0, 7.71); arrow(6.0, 8.49, 5.6, 7.71)
+    ax.text(0.1, 7.3, "row i = query word\ncol j = key word", ha="left",
+            va="center", fontsize=8.5, color="0.25")
+    # 웨이트
+    box(5.0, 5.8, 5.0, H, "attention weights = softmax of each row", "n x n",
+        GREEN)
+    arrow(5.0, 6.89, 5.0, 6.21, "padding columns masked")
+    # 섞기
+    box(6.6, 4.3, 5.4, H, "weights x V  (weighted average of values)",
+        "n x 64", BLUE)
+    arrow(5.4, 5.39, 6.2, 4.71)
+    arrow(9.7, 8.49, 8.0, 4.71, "V", dx=0.2)
+    # 잔차 + 정규화
+    box(6.6, 2.9, 5.4, H, "+ X  (residual),  LayerNorm", "n x 64", BLUE)
+    arrow(6.6, 3.89, 6.6, 3.31)
+    # 평균
+    box(6.6, 1.5, 5.4, H, "average over the real words", "64", GREY)
+    arrow(6.6, 2.49, 6.6, 1.91, "padding rows left out")
+    # 출력
+    box(6.6, 0.3, 5.4, 0.6, "Linear 64 -> 2 :  scores (negative, positive)",
+        None, GREY)
+    arrow(6.6, 1.09, 6.6, 0.6)
+    ax.text(0.2, 0.55, "drawn with one head.\nthe code uses 4 heads of 16 dims\n"
+            "and one more 64 x 64 output projection.", ha="left", va="center",
+            fontsize=8, color="0.35")
+
+    fig.tight_layout()
+    fig.savefig("attention_flow.svg", transparent=True)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     fig_lstm_curves()
     fig_rung23_curves()
@@ -683,3 +770,4 @@ if __name__ == "__main__":
     fig_lead_path_vs_spread()
     fig_lead_steady_not_top()
     fig_lead_protocol_flip()
+    fig_attention_flow()
