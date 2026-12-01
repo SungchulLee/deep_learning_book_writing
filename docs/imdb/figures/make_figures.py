@@ -705,9 +705,9 @@ def fig_attention_flow():
     box(6, 13.3, 6.4, H, "one review = word ids  (padded or cut to n = 400)",
         "n", GREY)
     # 두 표
-    box(3.4, 11.9, 4.6, H, "word embedding table  (trained)", "20000 x 64",
+    box(3.4, 11.9, 4.6, H, "word embedding table  (trainable)", "20000 x 64",
         AMBER)
-    box(8.9, 11.9, 4.6, H, "position embedding table  (trained)", "400 x 64",
+    box(8.9, 11.9, 4.6, H, "position embedding table  (trainable)", "400 x 64",
         AMBER)
     arrow(4.6, 12.89, 3.6, 12.31, "look up each word", dx=-0.15, ha="right")
     arrow(7.4, 12.89, 8.7, 12.31, "one row per position")
@@ -721,7 +721,7 @@ def fig_attention_flow():
     box(9.7, 8.9, 3.0, H, "V = X W_V   (value)", "n x 64", BLUE)
     arrow(4.6, 10.09, 2.6, 9.31); arrow(6, 10.09, 6, 9.31)
     arrow(7.4, 10.09, 9.4, 9.31)
-    ax.text(6, 9.68, "W_Q, W_K, W_V : 64 x 64 each, trained",
+    ax.text(6, 9.68, "W_Q, W_K, W_V : 64 x 64 each, trainable",
             ha="center", va="center", fontsize=8.5, color="0.25",
             bbox=dict(facecolor="white", edgecolor="none", pad=1.5))
     # 점수
@@ -739,8 +739,15 @@ def fig_attention_flow():
     arrow(5.4, 5.39, 6.2, 4.71)
     arrow(9.7, 8.49, 8.0, 4.71, "V", dx=0.2)
     # 잔차 + 정규화
-    box(6.6, 2.9, 5.4, H, "+ X  (residual),  LayerNorm", "n x 64", BLUE)
+    box(6.6, 2.9, 5.4, H, "add X back (residual), then LayerNorm", "n x 64",
+        BLUE)
     arrow(6.6, 3.89, 6.6, 3.31)
+    # 잔차 연결: X 가 어텐션을 건너뛰어 곧장 내려온다
+    ax.plot([8.6, 11.75, 11.75], [10.5, 10.5, 2.9], color="0.3", lw=1.0,
+            ls=(0, (4, 3)))
+    arrow(11.75, 2.9, 9.3, 2.9)
+    ax.text(11.6, 6.6, "X skips the attention", ha="right", va="center",
+            fontsize=8.5, color="0.25", rotation=90)
     # 평균
     box(6.6, 1.5, 5.4, H, "average over the real words", "64", GREY)
     arrow(6.6, 2.49, 6.6, 1.91, "padding rows left out")
