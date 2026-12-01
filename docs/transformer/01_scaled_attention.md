@@ -89,11 +89,11 @@ $Q$와 $K$는 **어텐션 웨이트만** 정하고 식에서 빠진다. 출력�
 한다. 문장 전체의 임베딩을 한 줄에 한 토큰씩 쌓은 행렬을 $X$라 하면
 
 $$
-Q = XW_Q^{\top}, \qquad K = XW_K^{\top}, \qquad V = XW_V^{\top}
+Q = XW_Q, \qquad K = XW_K, \qquad V = XW_V
 $$
 
-이다. 아래 코드의 `in_proj_weight`가 $(3D, D)$인 것이 그것이다 — 투영 행렬 셋을
-한 행렬에 쌓아 둔 것이다. **셀프 어텐션**이라는 이름은 $Q$·$K$·$V$가 모두 **같은
+이다. 이 표기는 「Attention Is All You Need」의 것이다. 아래 코드의 `in_proj_weight`가 $(3D, D)$인 것이 그것이다 — 투영 행렬 셋을
+한 행렬에 쌓아 둔 것이다. 다만 PyTorch 는 웨이트를 「출력 차원 × 입력 차원」 형태로 들고 있어 쌓여 있는 것은 $W_Q$·$W_K$·$W_V$ 의 **전치**이고, 그래서 코드에서는 `x @ W[:D].T` 처럼 `.T` 가 붙는다. 같은 계산을 적는 방식만 다르다. **셀프 어텐션**이라는 이름은 $Q$·$K$·$V$가 모두 **같은
 문장** $X$에서 나온다는 뜻이다.
 
 ---
@@ -154,7 +154,10 @@ def multihead_by_hand(x, mha):
     B, L, D = x.shape
     h = mha.num_heads
     dk = D // h
-    # in_proj_weight 는 (3D, D) 로 Q·K·V 세 투영 행렬을 쌓아 둔 것이다
+    # in_proj_weight 는 (3D, D) 로 Q·K·V 세 투영 행렬을 쌓아 둔 것이다.
+    # PyTorch 는 웨이트를 (출력 차원, 입력 차원) 형태로 들고 있으므로
+    # W[:D] 는 본문 W_Q 의 전치다. 본문의 Q = X W_Q 가 코드에서
+    # x @ W[:D].T 로 적히는 까닭이 이것이다 (K, V 도 같다)
     W = mha.in_proj_weight
     b = mha.in_proj_bias
     q = x @ W[:D].T + b[:D]
