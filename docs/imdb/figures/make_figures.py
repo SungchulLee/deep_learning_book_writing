@@ -755,8 +755,8 @@ def fig_attention_flow():
     ax.text(11.6, 6.6, "X skips the attention", ha="right", va="center",
             fontsize=8.5, color="0.25", rotation=90)
     # 평균
-    box(6.6, 1.5, 5.4, H, "average over the real words", "64", GREY)
-    arrow(6.6, 2.49, 6.6, 1.91, "padding rows left out")
+    box(6.6, 1.5, 5.4, H, "average the rows into one vector", "64", GREY)
+    arrow(6.6, 2.49, 6.6, 1.91, "use only the rows of real words\n(padding rows are not counted)")
     # 출력
     box(6.6, 0.3, 5.4, 0.6, "Linear 64 -> 2 :  scores (negative, positive)",
         None, GREY)
