@@ -886,6 +886,130 @@ def fig_attention_block():
     plt.close(fig)
 
 
+def fig_transformer_block():
+    """7.6 - 트랜스포머 분류기 전체를 한 장에. 7.5 의 두 그림을 잇고 넓힌 것이다.
+
+    점선 네모가 트랜스포머 인코더 블록 하나다. 블록의 위 절반(X + A 와 첫
+    LayerNorm 까지)은 7.5 가 이미 지은 것이고, 아래 절반(FFN, 둘째 덧셈, 둘째
+    LayerNorm)이 7.6 이 더하는 것이라 색을 달리했다. 수는 모두 이 쪽 코드의
+    상수다 - 어휘 20000, 길이 400, 차원 64, 헤드 4, FFN 은닉 256.
+
+    오른쪽 위의 상자는 위치를 다루는 방식이 논문과 다르다는 점을 짚는다 -
+    이 쪽 코드는 트레인되는 표(nn.Parameter)이고 논문은 고정된 사인.코사인이다.
+    """
+    from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, Rectangle
+
+    fig, ax = plt.subplots(figsize=(9.6, 16.4))
+    ax.set_xlim(0, 12); ax.set_ylim(-1.7, 17.2); ax.axis("off")
+    GREY, BLUE, AMBER, GREEN = "#e5e7eb", "#dbeafe", "#fef3c7", "#dcfce7"
+    ROSE = "#fce7f3"
+
+    def box(x, y, w, h, text, shape, color, fs=10):
+        ax.add_patch(FancyBboxPatch((x - w / 2, y - h / 2), w, h,
+                                    boxstyle="round,pad=0.02,rounding_size=0.12",
+                                    facecolor=color, edgecolor="0.35", lw=1.0))
+        ax.text(x, y + (0.13 if shape else 0), text, ha="center", va="center",
+                fontsize=fs)
+        if shape:
+            ax.text(x, y - 0.27, shape, ha="center", va="center",
+                    fontsize=8.5, color="0.3", family="monospace")
+
+    def arrow(x0, y0, x1, y1, label=None, dx=0.12, ha="left"):
+        ax.add_patch(FancyArrowPatch((x0, y0), (x1, y1), arrowstyle="-|>",
+                                     mutation_scale=11, lw=1.0, color="0.3"))
+        if label:
+            ax.text((x0 + x1) / 2 + dx, (y0 + y1) / 2, label, ha=ha,
+                    va="center", fontsize=8.5, color="0.25")
+
+    def note(x, y, s, fs=8.5, ha="center", color="0.3"):
+        ax.text(x, y, s, ha=ha, va="center", fontsize=fs, color=color)
+
+    H = 0.82
+    CX, W = 5.4, 6.0                       # 블록 안 상자의 가운데와 너비
+    # --- 입력 ---------------------------------------------------------------
+    box(4.9, 16.5, 6.4, H, "one review = word ids  (padded or cut to n = 400)",
+        "n", GREY)
+    box(2.6, 15.1, 4.0, H, "word embedding table  (trainable)", "20000 x 64",
+        AMBER, fs=9.5)
+    box(6.9, 15.1, 4.0, H, "position embedding table  (trainable)",
+        "400 x 64", AMBER, fs=9.5)
+    arrow(3.9, 16.09, 2.9, 15.51); arrow(5.9, 16.09, 6.7, 15.51)
+    # 위치를 다루는 방식 - 논문과 다른 점
+    ax.add_patch(FancyBboxPatch((9.25, 14.2), 2.6, 1.9,
+                                boxstyle="round,pad=0.02,rounding_size=0.12",
+                                facecolor=ROSE, edgecolor="#be185d", lw=1.2))
+    note(10.55, 15.15, "in the paper this part is\nFIXED, NOT trainable:\n"
+         "sin / cos positional\nencoding, computed by a\nformula - no table,\n"
+         "any length", fs=8.2, color="#831843")
+    arrow(9.25, 15.1, 8.92, 15.1)
+    box(CX, 13.7, 5.2, H, "X = word embedding + position embedding",
+        "n x 64", BLUE)
+    arrow(2.6, 14.69, 4.4, 14.11); arrow(6.9, 14.69, 6.2, 14.11)
+
+    # --- 블록 ---------------------------------------------------------------
+    ax.add_patch(Rectangle((0.75, 0.75), 10.35, 12.25, fill=False,
+                           edgecolor="0.4", lw=1.3, ls=(0, (6, 4))))
+    note(0.95, 12.75, "one transformer encoder block", fs=9.5, ha="left",
+         color="0.2")
+    box(CX, 12.1, W, H, "Q = X W_Q ,   K = X W_K ,   V = X W_V",
+        "n x 64 each", BLUE)
+    arrow(CX, 13.29, CX, 12.51)
+    note(8.6, 12.1, "W_Q, W_K, W_V :\n64 x 64, trainable", ha="left")
+    XS = [2.55, 4.45, 6.35, 8.25]
+    for i, x in enumerate(XS):
+        k = i + 1
+        arrow(CX + (x - CX) * 0.5, 11.69, x, 11.16)
+        box(x, 10.7, 1.75, 0.9, f"head {k}", "n x 16", BLUE, fs=9.5)
+        arrow(x, 10.25, x, 9.86)
+        box(x, 9.4, 1.75, 0.9, f"weights {k}", "n x n", GREEN, fs=9.5)
+        arrow(x, 8.95, x, 8.56)
+        box(x, 8.1, 1.75, 0.9, f"out {k}", "n x 16", BLUE, fs=9.5)
+        arrow(x, 7.65, CX + (x - CX) * 0.5, 7.21)
+    note(9.3, 9.4, "weights k = softmax of\nQk Kk^T / sqrt(16)\n"
+         "(padding columns\nmasked)", ha="left", fs=8)
+    note(9.3, 8.1, "out k =\nweights k x Vk", ha="left", fs=8)
+    box(CX, 6.8, W, H, "A = (4 outputs side by side) x W_O", "n x 64", BLUE)
+    note(8.6, 6.8, "W_O : 64 x 64,\ntrainable", ha="left")
+    box(CX, 5.7, W, H, "X + A   (residual connection)", "n x 64", BLUE)
+    arrow(CX, 6.39, CX, 6.11)
+    ax.plot([2.8, 1.25, 1.25], [13.7, 13.7, 5.7], color="0.3", lw=1.0,
+            ls=(0, (4, 3)))
+    arrow(1.25, 5.7, 2.4, 5.7)
+    box(CX, 4.6, W, H, "H1 = LayerNorm(X + A)", "n x 64", BLUE)
+    arrow(CX, 5.29, CX, 5.01)
+    note(8.6, 5.15, "up to here:\nstep 5 (page 7.5)", ha="left",
+         color="0.2", fs=9)
+    # FFN - 6단계가 더하는 것
+    box(CX, 3.5, W, H, "FFN(H1) = Linear 64->256,  ReLU,  Linear 256->64",
+        "n x 64 -> n x 256 -> n x 64", ROSE, fs=9.5)
+    arrow(CX, 4.19, CX, 3.91)
+    note(8.6, 3.5, "NEW in step 6.\neach row on its own,\n"
+         "33,088 trainable", ha="left", color="#831843", fs=8.5)
+    box(CX, 2.4, W, H, "H1 + FFN(H1)   (second residual connection)",
+        "n x 64", ROSE, fs=9.5)
+    arrow(CX, 3.09, CX, 2.81)
+    ax.plot([2.4, 1.75, 1.75], [4.6, 4.6, 2.4], color="0.3", lw=1.0,
+            ls=(0, (4, 3)))
+    arrow(1.75, 2.4, 2.4, 2.4)
+    box(CX, 1.3, W, H, "H2 = LayerNorm(H1 + FFN(H1))", "n x 64", ROSE, fs=9.5)
+    arrow(CX, 1.99, CX, 1.71)
+    note(8.6, 1.85, "H2 is n x 64, like X:\nanother block can be\n"
+         "stacked on top", ha="left", fs=8.5)
+
+    # --- 블록 뒤 ------------------------------------------------------------
+    box(CX, -0.1, W, 0.7, "mask the padding rows,  then average the real rows",
+        None, GREY, fs=9.5)
+    arrow(CX, 0.89, CX, 0.25)
+    note(8.6, -0.1, "n x 64  ->  64", ha="left")
+    box(CX, -1.15, W, 0.6, "Linear 64 -> 2 :  scores (negative, positive)",
+        None, GREY, fs=9.5)
+    arrow(CX, -0.45, CX, -0.85)
+
+    fig.tight_layout()
+    fig.savefig("transformer_block.svg", transparent=True)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     fig_lstm_curves()
     fig_rung23_curves()
@@ -901,3 +1025,4 @@ if __name__ == "__main__":
     fig_lead_protocol_flip()
     fig_attention_flow()
     fig_attention_block()
+    fig_transformer_block()
