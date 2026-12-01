@@ -778,6 +778,114 @@ def fig_attention_flow():
     plt.close(fig)
 
 
+def fig_attention_block():
+    """7.5 1절 - 헤드 넷, 잔차 연결, 레이어 정규화를 한 장에.
+
+    fig_attention_flow 가 헤드 하나로 줄여 그린 가운데 토막을 펼친 것이다.
+    위 절반은 64칸을 16칸씩 넷으로 나누어 헤드마다 따로 어텐션하고 다시 이어
+    붙여 출력 투영을 거는 데까지다. 아래 절반은 앞 그림에 없는 것, 곧 줄 하나를
+    수로 따라간다 - X 의 줄 (1,5,4,9) 에 A 의 줄 (1,-1,2,-1) 을 더해 (2,4,6,8),
+    거기서 평균 5 를 빼고 표준편차 2.236 으로 나눈다. 수는 그림용 보기이고
+    잰 값이 아니다. (2,4,6,8) 부터는 본문 표의 첫 줄과 같다.
+    """
+    from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
+
+    fig, ax = plt.subplots(figsize=(9.6, 13.1))
+    ax.set_xlim(0, 12); ax.set_ylim(-2.3, 14.0); ax.axis("off")
+    GREY, BLUE, AMBER, GREEN = "#e5e7eb", "#dbeafe", "#fef3c7", "#dcfce7"
+    ROSE = "#fce7f3"
+
+    def box(x, y, w, h, text, shape, color, fs=10):
+        ax.add_patch(FancyBboxPatch((x - w / 2, y - h / 2), w, h,
+                                    boxstyle="round,pad=0.02,rounding_size=0.12",
+                                    facecolor=color, edgecolor="0.35", lw=1.0))
+        ax.text(x, y + (0.13 if shape else 0), text, ha="center", va="center",
+                fontsize=fs)
+        if shape:
+            ax.text(x, y - 0.27, shape, ha="center", va="center",
+                    fontsize=8.5, color="0.3", family="monospace")
+
+    def arrow(x0, y0, x1, y1, label=None, dx=0.12, ha="left"):
+        ax.add_patch(FancyArrowPatch((x0, y0), (x1, y1), arrowstyle="-|>",
+                                     mutation_scale=11, lw=1.0, color="0.3"))
+        if label:
+            ax.text((x0 + x1) / 2 + dx, (y0 + y1) / 2, label, ha=ha,
+                    va="center", fontsize=8.5, color="0.25")
+
+    def note(x, y, s, fs=8.5):
+        ax.text(x, y, s, ha="center", va="center", fontsize=fs, color="0.3")
+
+    H = 0.82
+    XS = [2.0, 4.7, 7.4, 10.1]
+    # --- 위 절반: 헤드 넷 ---------------------------------------------------
+    box(6, 13.3, 5.2, H, "X = word embedding + position embedding",
+        "n x 64", BLUE)
+    box(6, 11.9, 7.4, H, "Q = X W_Q ,   K = X W_K ,   V = X W_V",
+        "n x 64 each", BLUE)
+    arrow(6, 12.89, 6, 12.31)
+    for i, x in enumerate(XS):
+        k = i + 1
+        arrow(6 + (x - 6) * 0.45, 11.49, x, 10.71)
+        box(x, 10.3, 2.5, H, f"head {k}:  Q{k}, K{k}, V{k}", "n x 16 each",
+            BLUE, fs=9.5)
+        arrow(x, 9.89, x, 9.31)
+        box(x, 8.9, 2.5, H, f"weights {k}", "n x n", GREEN, fs=9.5)
+        arrow(x, 8.49, x, 7.91)
+        box(x, 7.5, 2.5, H, f"weights {k} x V{k}", "n x 16", BLUE, fs=9.5)
+        arrow(x, 7.09, 6 + (x - 6) * 0.45, 6.31)
+    ax.text(6, 11.07, "split the 64 columns into 4 groups of 16  (4 heads).  "
+            "in head k:  weights k = softmax( Qk Kk^T / sqrt(16) )",
+            ha="center", va="center", fontsize=8.5, color="0.25",
+            bbox=dict(facecolor="white", edgecolor="none", pad=1.5))
+    box(6, 5.9, 7.4, H, "put the 4 outputs side by side  (4 x 16 = 64)",
+        "n x 64", BLUE)
+    box(6, 4.6, 7.4, H, "A = (the joined outputs) x W_O", "n x 64", BLUE)
+    arrow(6, 5.49, 6, 5.01, "W_O : 64 x 64, trainable")
+
+    # --- 아래 절반: 줄 하나를 수로 따라간다 --------------------------------
+    note(9.0, 3.72, "from here, follow ONE row = one word\n"
+         "(4 numbers shown instead of 64; made-up numbers)", fs=8.5)
+    # 잔차 연결
+    box(2.3, 2.8, 2.6, 0.9, "1    5    4    9", None, BLUE)
+    note(2.3, 2.05, "row of X\nthe word itself")
+    ax.text(3.95, 2.8, "+", ha="center", va="center", fontsize=15)
+    box(5.6, 2.8, 2.6, 0.9, "1   -1    2   -1", None, BLUE)
+    note(5.6, 2.05, "row of A\nwhat attention added")
+    ax.text(7.25, 2.8, "=", ha="center", va="center", fontsize=15)
+    box(9.2, 2.8, 2.9, 0.9, "2    4    6    8", None, ROSE)
+    note(9.2, 2.05, "row of X + A\nresidual connection")
+    arrow(5.9, 4.19, 5.65, 3.27)
+    # X 가 어텐션을 건너뛰어 곧장 내려온다
+    ax.plot([3.4, 0.3, 0.3], [13.3, 13.3, 2.8], color="0.3", lw=1.0,
+            ls=(0, (4, 3)))
+    arrow(0.3, 2.8, 1.0, 2.8)
+    ax.text(0.55, 5.3, "X skips the attention", ha="center", va="center",
+            fontsize=8.5, color="0.25", rotation=90)
+    # 레이어 정규화 - 같은 줄을 왼쪽에서 다시 시작해 오른쪽으로 간다
+    note(6, 1.35, "LayerNorm on that row", fs=9)
+    box(1.6, 0.5, 2.4, 0.9, "2    4    6    8", None, ROSE)
+    note(1.6, -0.25, "the same row of X + A")
+    arrow(2.82, 0.5, 3.38, 0.5)
+    box(4.6, 0.5, 2.4, 0.9, "-3   -1    1    3", None, ROSE)
+    note(4.6, -0.25, "subtract its mean 5")
+    arrow(5.82, 0.5, 6.38, 0.5)
+    box(7.9, 0.5, 3.0, 0.9, "-1.34  -0.45  0.45  1.34", None, ROSE)
+    note(7.9, -0.25, "divide by its std 2.236")
+    arrow(9.42, 0.5, 9.88, 0.5)
+    box(10.9, 0.5, 2.0, 0.9, "x gamma + beta", None, AMBER)
+    note(10.9, -0.25, "trainable, per column")
+    note(6, -1.1, "LayerNorm removes the size and the offset of the row; "
+         "the pattern across the columns stays", fs=9)
+    note(6, -1.75, "4 heads change only how A is made.  from X + A on, the "
+         "steps are the same as with one head:\n"
+         "LayerNorm  ->  mask the padding rows  ->  average  ->  Linear",
+         fs=9)
+
+    fig.tight_layout()
+    fig.savefig("attention_block.svg", transparent=True)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     fig_lstm_curves()
     fig_rung23_curves()
@@ -792,3 +900,4 @@ if __name__ == "__main__":
     fig_lead_steady_not_top()
     fig_lead_protocol_flip()
     fig_attention_flow()
+    fig_attention_block()
