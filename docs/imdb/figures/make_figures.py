@@ -1010,7 +1010,171 @@ def fig_transformer_block():
     plt.close(fig)
 
 
+def fig_embed_pipeline():
+    """7.3 들머리 - 영화평 하나가 상대 빈도 벡터를 거쳐 두 점수가 되기까지.
+
+    본문의 세 걸음(단어 임베딩 표 · 상대 빈도로 가중한 합 · 출력 레이어)을
+    한 장에 흐름으로 그린다. 수는 이 쪽 코드의 상수(어휘 20000, 차원 64)와
+    본문의 보기(토큰 100개에 great 두 번 -> 0.02)뿐이다.
+    """
+    from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, Rectangle
+
+    fig, ax = plt.subplots(figsize=(10.2, 5.6))
+    ax.set_xlim(0, 14); ax.set_ylim(0, 7.6); ax.axis("off")
+    GREY, BLUE, AMBER = "#e5e7eb", "#dbeafe", "#fef3c7"
+
+    def box(x, y, w, h, text, shape, color, fs=10):
+        ax.add_patch(FancyBboxPatch((x - w / 2, y - h / 2), w, h,
+                                    boxstyle="round,pad=0.02,rounding_size=0.12",
+                                    facecolor=color, edgecolor="0.35", lw=1.0))
+        ax.text(x, y + (0.16 if shape else 0), text, ha="center", va="center",
+                fontsize=fs)
+        if shape:
+            ax.text(x, y - 0.3, shape, ha="center", va="center",
+                    fontsize=8.5, color="0.3", family="monospace")
+
+    def arrow(x0, y0, x1, y1, label=None, dy=0.22):
+        ax.add_patch(FancyArrowPatch((x0, y0), (x1, y1), arrowstyle="-|>",
+                                     mutation_scale=11, lw=1.0, color="0.3"))
+        if label:
+            ax.text((x0 + x1) / 2, (y0 + y1) / 2 + dy, label, ha="center",
+                    va="bottom", fontsize=8.5, color="0.25")
+
+    # 1. 영화평
+    box(1.5, 5.6, 2.6, 1.0, "one review", "tokens", GREY)
+
+    # 2. 상대 빈도 표 x : 행 = 어휘의 단어, 값 = 그 평에서 차지하는 비율
+    tx, ty, tw = 3.9, 3.0, 2.6
+    rows = [("1", "x_1"), ("2", "x_2"), ("...", "..."),
+            ("great", "2/100 = 0.02"), ("...", "..."), ("19999", "0")]
+    rh = 0.52
+    for k, (a, b) in enumerate(rows):
+        yy = ty + (len(rows) - 1 - k) * rh
+        ax.add_patch(Rectangle((tx, yy), 0.9, rh, facecolor=GREY,
+                               edgecolor="0.45", lw=0.8))
+        ax.add_patch(Rectangle((tx + 0.9, yy), tw - 0.9, rh, facecolor="white",
+                               edgecolor="0.45", lw=0.8))
+        ax.text(tx + 0.45, yy + rh / 2, a, ha="center", va="center", fontsize=8.5)
+        ax.text(tx + 0.9 + (tw - 0.9) / 2, yy + rh / 2, b, ha="center",
+                va="center", fontsize=8.5, family="monospace")
+    top = ty + len(rows) * rh
+    ax.text(tx + 0.45, top + 0.18, "word j", ha="center", va="bottom", fontsize=8.5)
+    ax.text(tx + 0.9 + (tw - 0.9) / 2, top + 0.18, "x_j", ha="center",
+            va="bottom", fontsize=8.5)
+    ax.text(tx + tw / 2, ty - 0.25, "relative frequency x  (20000)\n"
+            "x_j = count of j / n,  sum = 1", ha="center", va="top",
+            fontsize=8.5, color="0.25")
+    arrow(2.8, 5.45, tx - 0.05, 5.0)
+    ax.text(1.5, 4.9, "count each word,\ndivide by n", ha="center", va="top",
+            fontsize=8.5, color="0.25")
+
+    # 3. 단어 임베딩 표 E
+    box(9.3, 6.5, 3.6, 0.9, "word embedding table E  (trainable)",
+        "20000 x 64,  row j = e_j", AMBER, fs=9.5)
+
+    # 4. 가중합
+    box(9.3, 4.4, 3.9, 1.2, "weighted sum of word embeddings",
+        "sum_j x_j e_j = E^T x   (64)", BLUE, fs=9.5)
+    arrow(tx + tw + 0.05, 4.4, 7.33, 4.4, "weights x_j")
+    arrow(9.3, 6.04, 9.3, 5.02, None)
+    ax.text(9.45, 5.55, "rows e_j", ha="left", va="center", fontsize=8.5,
+            color="0.25")
+
+    # 5. 출력 레이어
+    box(9.3, 2.5, 3.9, 0.9, "Linear 64 -> 2", "scores (negative, positive)",
+        GREY, fs=9.5)
+    arrow(9.3, 3.79, 9.3, 2.97)
+    box(9.3, 0.95, 2.6, 0.75, "argmax -> 0 or 1", None, GREY, fs=9.5)
+    arrow(9.3, 2.04, 9.3, 1.34)
+
+    ax.text(11.85, 4.4, "code: masked mean of\nthe token embeddings\n"
+            "(same vector)", ha="left", va="center", fontsize=8, color="0.35")
+    ax.text(0.2, 0.9, "x is also the input of rungs 1 and 2.\n"
+            "rung 3 multiplies it by the trainable table E.", ha="left", va="center",
+            fontsize=8, color="0.35")
+
+    fig.tight_layout()
+    fig.savefig("embed_pipeline.svg", transparent=True)
+    plt.close(fig)
+
+
+def fig_attention_columns():
+    """7.5 1절 - 어텐션 웨이트의 행은 확률 분포이고, V 의 열은 '질문' 하나다.
+
+    A = P V 를 성분 하나 A[7, k] = sum_i p_7i V[i, k] 로 그린다. 수는 넣지 않고
+    모양만 그린다(그림 안에 schematic 이라 적는다). n 과 64 는 이 쪽 코드의 값이다.
+    """
+    from matplotlib.patches import Rectangle
+
+    fig, ax = plt.subplots(figsize=(10.4, 4.8))
+    ax.set_xlim(0, 15); ax.set_ylim(0, 7); ax.axis("off")
+    HL, COL = "#fde68a", "#bfdbfe"
+
+    def mat(x, y, w, h, label, shape):
+        ax.add_patch(Rectangle((x, y), w, h, facecolor="white",
+                               edgecolor="0.35", lw=1.0))
+        ax.text(x + w / 2, y + h + 0.45, label, ha="center", va="bottom",
+                fontsize=10)
+        ax.text(x + w / 2, y - 0.25, shape, ha="center", va="top",
+                fontsize=8.5, color="0.3", family="monospace")
+
+    # P : n x n, 7번째 행을 칠한다
+    px, py, ps = 0.6, 1.2, 4.0
+    mat(px, py, ps, ps, "P = softmax(Q K^T / sqrt(d_k))", "n x n")
+    r7 = py + ps - 1.3
+    ax.add_patch(Rectangle((px, r7), ps, 0.35, facecolor=HL, edgecolor="0.35",
+                           lw=0.8))
+    ax.text(px - 0.12, r7 + 0.17, "7", ha="right", va="center", fontsize=9)
+    ax.text(px + ps / 2, r7 + 0.17, "p_71  p_72  ...  p_7n", ha="center",
+            va="center", fontsize=8, family="monospace")
+    ax.text(px + ps / 2, py + 0.55, "row 7: p_7i >= 0, sum = 1\n"
+            "how much word 7 looks at word i", ha="center", va="center",
+            fontsize=8, color="0.25")
+
+    ax.text(5.05, py + ps / 2, "x", ha="center", va="center", fontsize=14)
+
+    # V : n x 64, 열 k 를 칠한다
+    vx, vy, vw = 5.6, 1.2, 4.6
+    mat(vx, vy, vw, ps, "V  (64 columns = 64 'questions')", "n x 64")
+    ck = vx + 2.6
+    ax.add_patch(Rectangle((ck, vy), 0.6, ps, facecolor=COL, edgecolor="0.35",
+                           lw=0.8))
+    for k, xx in (("1", vx + 0.25), ("2", vx + 0.65), ("k", ck + 0.3),
+                  ("64", vx + vw - 0.3)):
+        ax.text(xx, vy + ps + 0.12, k, ha="center", va="bottom", fontsize=8.5)
+    ax.text(vx + 1.6, vy + ps + 0.12, "...", ha="center", va="bottom", fontsize=8.5)
+    ax.text(vx + 3.6, vy + ps + 0.12, "...", ha="center", va="bottom", fontsize=8.5)
+    ax.text(vx - 0.12, vy + ps - 0.4, "word 1", ha="right", va="center",
+            fontsize=7.5, color="0.3")
+    ax.text(vx - 0.12, vy + 0.3, "word n", ha="right", va="center",
+            fontsize=7.5, color="0.3")
+    ax.text(ck + 0.3, vy + ps / 2, "V_1k\n\nV_2k\n\n...\n\nV_nk", ha="center",
+            va="center", fontsize=7, family="monospace")
+    ax.text(vx + 1.2, vy + ps / 2, "word i's\nanswer to\nquestion k", ha="center",
+            va="center", fontsize=8, color="0.25")
+
+    ax.text(10.65, py + ps / 2, "=", ha="center", va="center", fontsize=14)
+
+    # A 의 성분 하나
+    ax.add_patch(Rectangle((11.1, r7), 0.5, 0.35, facecolor="#fca5a5",
+                           edgecolor="0.35", lw=0.8))
+    ax.text(11.35, r7 + 0.6, "A[7, k]", ha="center", va="bottom", fontsize=10)
+    ax.text(11.9, r7 + 0.17, "= sum_i p_7i V_ik", ha="left", va="center",
+            fontsize=9, family="monospace")
+    ax.text(11.1, r7 - 0.75, "word 7's answer to question k:\n"
+            "the others' answers, averaged\nwith word 7's attention", ha="left",
+            va="top", fontsize=8, color="0.25")
+
+    ax.text(14.9, 0.15, "schematic - no measured values", ha="right",
+            va="bottom", fontsize=7.5, color="0.45")
+    fig.tight_layout()
+    fig.savefig("attention_columns.svg", transparent=True)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
+    fig_attention_columns()
+    fig_embed_pipeline()
     fig_lstm_curves()
     fig_rung23_curves()
     fig_stars_crossover()

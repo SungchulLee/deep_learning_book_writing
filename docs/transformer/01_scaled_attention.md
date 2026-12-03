@@ -92,7 +92,7 @@ $$
 Q = XW_Q, \qquad K = XW_K, \qquad V = XW_V
 $$
 
-이다. 여기서 $W_Q, W_K \in \mathbb{R}^{d_{\text{model}} \times d_k}$, $W_V \in \mathbb{R}^{d_{\text{model}} \times d_v}$이고, 토큰 벡터를 행 벡터로 두는 이 표기는 「Attention Is All You Need」의 것이다. 아래 코드의 `in_proj_weight`가 $(3D, D)$인 것이 그것이다 — 투영 행렬 셋을
+이다. 여기서 $W_Q, W_K \in \mathbb{R}^{d_{\text{model}} \times d_k}$, $W_V \in \mathbb{R}^{d_{\text{model}} \times d_v}$이고, $d_k$ 는 쿼리·키의 차원이다 — 단어 임베딩 차원 $d_{\text{model}}$ 과 같을 필요가 없고, 헤드가 $h$ 개이면 보통 $d_k = d_v = d_{\text{model}}/h$ 로 둔다(아래 「멀티헤드」 절). 토큰 벡터를 행 벡터로 두는 이 표기는 「Attention Is All You Need」의 것이다. 아래 코드의 `in_proj_weight`가 $(3D, D)$인 것이 그것이다 — 투영 행렬 셋을
 한 행렬에 쌓아 둔 것이다. 다만 PyTorch 는 웨이트를 「출력 차원 × 입력 차원」 형태로 들고 있어 쌓여 있는 것은 $W_Q$·$W_K$·$W_V$ 의 **전치**이고, 그래서 코드에서는 `x @ W[:D].T` 처럼 `.T` 가 붙는다. 같은 계산을 적는 방식만 다르다. **셀프 어텐션**이라는 이름은 $Q$·$K$·$V$가 모두 **같은
 문장** $X$에서 나온다는 뜻이다.
 
